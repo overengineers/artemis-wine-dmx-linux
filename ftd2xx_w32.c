@@ -62,7 +62,19 @@ EXP BOOL WINAPI FT_W32_EscapeCommFunction(HANDLE h, DWORD f) {
     if (bad(h)) return FALSE;
     return EscapeCommFunction(h, f);
 }
-EXP HANDLE WINAPI FT_W32_CreateFile(char *n, DWORD a, DWORD s, void *sa, DWORD c, DWORD f, HANDLE t) { lg("FT_W32_CreateFile(%s) -> \\\\.\\COM1\n", n?n:"?"); return CreateFileA("\\\\.\\COM1", a, s, sa, c, f, t); }
+static HANDLE g_dmx_mutex;
+
+EXP HANDLE WINAPI FT_W32_CreateFile(char *n, DWORD a, DWORD s, void *sa, DWORD c, DWORD f, HANDLE t) {
+    HANDLE m = CreateMutexA(NULL, TRUE, "Global\\ArtemisDMX");
+    if (m && GetLastError() == ERROR_ALREADY_EXISTS) {
+        lg("FT_W32_CreateFile(%s) -> Global\\ArtemisDMX held by another instance\n", n?n:"?");
+        CloseHandle(m);
+        return INVALID_HANDLE_VALUE;
+    }
+    g_dmx_mutex = m;
+    lg("FT_W32_CreateFile(%s) -> \\\\.\\COM1\n", n?n:"?");
+    return CreateFileA("\\\\.\\COM1", a, s, sa, c, f, t);
+}
 EXP BOOL WINAPI FT_W32_ReadFile(HANDLE h, void *b, DWORD n, DWORD *r, void *o) {
     lg("FT_W32_ReadFile(h=%p len=%lu)\n", h, n);
     if (bad(h)) { if(r && (unsigned long)r > 0xFFFF) *r=0; return FALSE; }
