@@ -4,13 +4,30 @@ A drop-in `ftd2xx.dll` shim that lets the Windows game **Artemis** (tested with
 2.8) drive DMX lighting hardware (Entec Open DMX, FTDI FT232R) when running
 under **Wine on Linux**, without any Windows FTDI driver.
 
+## Build
+
+```sh
+sudo apt install gcc-mingw-w64   # once, on Linux Mint
+./build.sh                        # produces ftd2xx.dll (32-bit)
+```
+
+`build.sh` contents:
+
+```sh
+#!/bin/sh
+set -e
+i686-w64-mingw32-gcc -shared -O2 -Wl,--enable-stdcall-fixup \
+    -o ftd2xx.dll ftd2xx_stub.c ftd2xx_w32.c ftd2xx.def
+echo "built ftd2xx.dll"
+```
+
 ## Installation
 
 In the game directory:
 
 ```sh
-mv ftd2xx.dll ftd2xx.dll.original   # keep the original
-cp ftd2xx.dll .                      # place the shim next to Artemis.exe
+mv ftd2xx.dll ftd2xx.dll.original   	# keep the original
+cp {path to built dll}/ftd2xx.dll .	# place the shim next to Artemis.exe
 ```
 
 Map a COM port to the DMX interface in the Wine prefix:
@@ -68,22 +85,7 @@ an error there instead of crashing.
 
 Every call is logged to `ftdi_trace.log` next to the game.
 
-## Build
 
-```sh
-sudo apt install gcc-mingw-w64   # once, on Linux Mint
-./build.sh                        # produces ftd2xx.dll (32-bit)
-```
-
-`build.sh` contents:
-
-```sh
-#!/bin/sh
-set -e
-i686-w64-mingw32-gcc -shared -O2 -Wl,--enable-stdcall-fixup \
-    -o ftd2xx.dll ftd2xx_stub.c ftd2xx_w32.c ftd2xx.def
-echo "built ftd2xx.dll"
-```
 
 ## Multiple instances
 
