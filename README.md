@@ -4,7 +4,32 @@ A drop-in `ftd2xx.dll` shim that lets the Windows game **Artemis** (tested with
 2.8) drive DMX lighting hardware (Entec Open DMX, FTDI FT232R) when running
 under **Wine on Linux**, without any Windows FTDI driver.
 
-## The problem
+## Installation
+
+In the game directory:
+
+```sh
+mv ftd2xx.dll ftd2xx.dll.original   # keep the original
+cp ftd2xx.dll .                      # place the shim next to Artemis.exe
+```
+
+Map a COM port to the DMX interface in the Wine prefix:
+My OpenDMX was mapped to /dev/ttyUSB0 - this may differ on your system.
+
+```sh
+ls -l /dev/ttyUSB0                   # Entec Open DMX (FTDI FT232R)
+ln -sf /dev/ttyUSB0 ~/.wine/dosdevices/com1
+wine reg add 'HKLM\Software\Wine\Ports' /v COM1 /d /dev/ttyUSB0 /f
+```
+
+Run the game:
+
+```sh
+wine Artemis.exe
+```
+
+
+## The problem in Detail, for those interested
 
 The game ships a native `ftd2xx.dll` that talks to the Windows kernel driver
 `FTDIBUS.sys`. Under Wine that driver does not exist, so DMX output silently
@@ -58,30 +83,6 @@ set -e
 i686-w64-mingw32-gcc -shared -O2 -Wl,--enable-stdcall-fixup \
     -o ftd2xx.dll ftd2xx_stub.c ftd2xx_w32.c ftd2xx.def
 echo "built ftd2xx.dll"
-```
-
-## Install
-
-In the game directory:
-
-```sh
-mv ftd2xx.dll ftd2xx.dll.original   # keep the original
-cp ftd2xx.dll .                      # place the shim next to Artemis.exe
-```
-
-Map a COM port to the DMX interface in the Wine prefix:
-
-```sh
-ls -l /dev/ttyUSB0                   # Entec Open DMX (FTDI FT232R)
-ln -sf /dev/ttyUSB0 ~/.wine/dosdevices/com1
-wine reg add 'HKLM\Software\Wine\Ports' /v COM1 /d /dev/ttyUSB0 /f
-```
-
-Run the game and watch the trace:
-
-```sh
-wine Artemis.exe
-cat ftdi_trace.log
 ```
 
 ## Multiple instances
